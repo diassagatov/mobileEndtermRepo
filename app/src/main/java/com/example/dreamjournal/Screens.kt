@@ -85,7 +85,8 @@ fun DreamListScreen(
     onDreamClick: (String) -> Unit,
     onAddClick: () -> Unit,
     onUndoDelete: () -> Unit,
-    onClearUserMessage: () -> Unit
+    onClearUserMessage: () -> Unit,
+    onProfileClick: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -113,12 +114,23 @@ fun DreamListScreen(
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "🌙 Dream Journal",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "🌙 Dream Journal",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                OutlinedButton(
+                    onClick = onProfileClick,
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text(if (uiState.userSession.isAnonymous) "👤 Guest" else "🌟 Profile")
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -292,6 +304,7 @@ fun DreamDetailScreen(
     onEditClick: (String) -> Unit,
     onStatusChange: (DreamEntity, String) -> Unit,
     onDeleteConfirm: (DreamEntity) -> Unit,
+    onAnalyzeWithAI: (DreamEntity) -> Unit,
     onClearUserMessage: () -> Unit
 ) {
     val dream = uiState.selectedDream
@@ -408,6 +421,28 @@ fun DreamDetailScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (dream.interpretation.isBlank()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // AI Analysis Button (Restricted to Authenticated Users)
+                            if (uiState.userSession.isAnonymous) {
+                                OutlinedButton(
+                                    onClick = { onAnalyzeWithAI(dream) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("🔒 Sign in to unlock AI Analysis 🤖✨")
+                                }
+                            } else {
+                                Button(
+                                    onClick = { onAnalyzeWithAI(dream) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.tertiary
+                                    )
+                                ) {
+                                    Text("✨ Analyze with AI", fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
 
@@ -640,6 +675,222 @@ fun DreamFormScreen(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun AuthScreen(
+    uiState: DreamUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
+    onContinueAsGuest: () -> Unit,
+    onBack: () -> Unit,
+    onClearUserMessage: () -> Unit
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            onClearUserMessage()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "🔐 Account Access",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Sign in or register to sync your dreams across devices",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            OutlinedTextField(
+                value = uiState.emailInput,
+                onValueChange = onEmailChange,
+                label = { Text("Email Address") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = uiState.passwordInput,
+                onValueChange = onPasswordChange,
+                label = { Text("Password (min 6 chars)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (uiState.authError != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = uiState.authError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Button(
+                onClick = onSignIn,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text("Sign In", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = onSignUp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text("Register New Account", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TextButton(onClick = onContinueAsGuest) {
+                Text("Continue as Guest", color = MaterialTheme.colorScheme.primary)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(onClick = onBack) {
+                Text("← Back to Journal")
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileScreen(
+    uiState: DreamUiState,
+    onSignOut: () -> Unit,
+    onNavigateToAuth: () -> Unit,
+    onBack: () -> Unit,
+    onClearUserMessage: () -> Unit
+) {
+    val session = uiState.userSession
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            onClearUserMessage()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) {
+                    Text("← Back", fontSize = 16.sp)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "👤 User Profile",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (session.isAnonymous) "👤" else "🌟",
+                        fontSize = 48.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = session.displayName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = session.email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    StatusBadge(status = if (session.isAnonymous) "Guest Mode" else "Authenticated User")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (session.isAnonymous) {
+                Button(
+                    onClick = onNavigateToAuth,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Text("Sign In / Register", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Button(
+                    onClick = onSignOut,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Sign Out", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onError)
+                }
             }
         }
     }

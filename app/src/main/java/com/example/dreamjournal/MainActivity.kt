@@ -28,6 +28,8 @@ sealed class Screen(val route: String) {
     object Form : Screen("dream_form?dreamId={dreamId}") {
         fun createRoute(dreamId: String? = null) = if (dreamId != null) "dream_form?dreamId=$dreamId" else "dream_form"
     }
+    object Auth : Screen("dream_auth")
+    object Profile : Screen("dream_profile")
 }
 
 class MainActivity : ComponentActivity() {
@@ -37,7 +39,8 @@ class MainActivity : ComponentActivity() {
 
         val database = DreamDatabase.getDatabase(applicationContext)
         val repository = DreamRepository(database.dreamDao())
-        val factory = DreamViewModelFactory(repository)
+        val userPreferences = UserPreferences(applicationContext)
+        val factory = DreamViewModelFactory(repository, userPreferences, applicationContext)
 
         setContent {
             IHADTheme {
@@ -78,6 +81,58 @@ fun DreamJournalApp(viewModel: DreamViewModel) {
                 },
                 onClearUserMessage = {
                     viewModel.clearUserMessage()
+                },
+                onProfileClick = {
+                    navController.navigate(Screen.Profile.route)
+                }
+            )
+        }
+
+        composable(Screen.Auth.route) {
+            AuthScreen(
+                uiState = uiState,
+                onEmailChange = viewModel::onEmailChanged,
+                onPasswordChange = viewModel::onPasswordChanged,
+                onSignIn = {
+                    viewModel.signIn {
+                        navController.popBackStack()
+                    }
+                },
+                onSignUp = {
+                    viewModel.signUp {
+                        navController.popBackStack()
+                    }
+                },
+                onContinueAsGuest = {
+                    viewModel.continueAsGuest {
+                        navController.popBackStack()
+                    }
+                },
+                onBack = {
+                    navController.popBackStack()
+                },
+                onClearUserMessage = {
+                    viewModel.clearUserMessage()
+                }
+            )
+        }
+
+        composable(Screen.Profile.route) {
+            ProfileScreen(
+                uiState = uiState,
+                onSignOut = {
+                    viewModel.signOut {
+                        navController.popBackStack()
+                    }
+                },
+                onNavigateToAuth = {
+                    navController.navigate(Screen.Auth.route)
+                },
+                onBack = {
+                    navController.popBackStack()
+                },
+                onClearUserMessage = {
+                    viewModel.clearUserMessage()
                 }
             )
         }
@@ -113,6 +168,9 @@ fun DreamJournalApp(viewModel: DreamViewModel) {
                     viewModel.deleteDream(dream) {
                         navController.popBackStack()
                     }
+                },
+                onAnalyzeWithAI = { dream ->
+                    viewModel.analyzeDreamWithAI(dream)
                 },
                 onClearUserMessage = {
                     viewModel.clearUserMessage()

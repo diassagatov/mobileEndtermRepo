@@ -1,0 +1,6 @@
+- `[ ]` Task 1: Implement Auth, Roles (Guest vs Authenticated), and Profile Screen
+- `[ ]` Task 2: Enhance Room Database & Offline-First Repository pattern with sync status
+- `[ ]` Task 3: Implement WorkManager background task for cloud/remote sync
+- `[ ]` Task 4: Add Notification channels, runtime permission handling, and background notifications
+- `[ ]` Task 5: Upgrade ViewModel and UI state handling (Loading, Error, Empty, Success states) across all screens
+- `[ ]` Task 6: Verify build, architecture hygiene, and end-to-end workflows

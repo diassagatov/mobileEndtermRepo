@@ -20,6 +20,12 @@ interface DreamDao {
     @Query("SELECT * FROM dreams WHERE id = :id")
     fun getDreamById(id: String): Flow<DreamEntity?>
 
+    @Query("SELECT * FROM dreams WHERE isSynced = 0")
+    suspend fun getUnsyncedDreams(): List<DreamEntity>
+
+    @Query("UPDATE dreams SET isSynced = 1 WHERE id = :id")
+    suspend fun markAsSynced(id: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDream(dream: DreamEntity)
 
@@ -30,7 +36,7 @@ interface DreamDao {
     suspend fun deleteDream(dream: DreamEntity)
 }
 
-@Database(entities = [DreamEntity::class], version = 1, exportSchema = false)
+@Database(entities = [DreamEntity::class], version = 2, exportSchema = false)
 abstract class DreamDatabase : RoomDatabase() {
     abstract fun dreamDao(): DreamDao
 
@@ -44,7 +50,9 @@ abstract class DreamDatabase : RoomDatabase() {
                     context.applicationContext,
                     DreamDatabase::class.java,
                     "dream_journal_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration(true)
+                    .build()
                 INSTANCE = instance
                 instance
             }
